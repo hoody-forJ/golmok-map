@@ -1,0 +1,149 @@
+/* 지도 위의 것: 캔버스, 핀, 가운데 표시, 지도 단추, 자료 출처. 길과 건물은 js/map.js가 캔버스에 그린다 */
+.scene-host { touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; }
+.scene-host.is-moving { cursor: grabbing; }
+.scene-host:focus-visible::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--on-night); border-radius: 6px; pointer-events: none; }
+.map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --fs-12: 12px; --fs-14: 14px; }
+/* 출처의 ©는 글꼴 파일에 없어 기기의 글꼴로 쓴다 */
+.map-credit { font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+
+/* ---------- 핀 ---------- */
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: auto;
+  will-change: transform;
+}
+.pin[role="img"] { cursor: inherit; }
+.pin:focus-visible { outline: none; }
+
+/* 가게 핀: 가상이라는 말과 이름, 약속 수, 막대 */
+.pin-shop { z-index: 2; min-width: 80px; min-height: 44px; padding: 4px 8px 6px; border-radius: 10px; background: var(--paper); box-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 4px 12px rgba(5, 9, 22, .45); transition: background-color var(--t-mid) var(--ease), opacity var(--t-mid) var(--ease); }
+/* 꼬리는 가게 자리를 가리킨다. 이름표가 선 쪽(data-side)에 따라 붙는 자리가 다르다. --rim은 테두리 굵기로, 꼬리의 바깥쪽 두 변에도 같은 테두리를 잇는다 */
+.pin-shop::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 2px 0; z-index: -1; box-shadow: var(--rim, 0px) var(--rim, 0px) 0 0 var(--rim-c, transparent); }
+.pin-shop[data-side$="-r"]::after { left: 15px; }
+.pin-shop[data-side$="-l"]::after { left: calc(100% - 15px); }
+.pin-shop[data-side^="down"]::after { bottom: auto; top: -5px; border-radius: 2px 0 0 0; box-shadow: calc(var(--rim, 0px) * -1) calc(var(--rim, 0px) * -1) 0 0 var(--rim-c, transparent); }
+.pin-shop[data-side="right"]::after { left: -5px; bottom: 50%; margin: 0 0 -5px; border-radius: 0 0 0 2px; box-shadow: calc(var(--rim, 0px) * -1) var(--rim, 0px) 0 0 var(--rim-c, transparent); }
+.pin-shop[data-side="left"]::after { left: auto; right: -5px; bottom: 50%; margin: 0 0 -5px; border-radius: 0 2px 0 0; box-shadow: var(--rim, 0px) calc(var(--rim, 0px) * -1) 0 0 var(--rim-c, transparent); }
+.pin-shop .pin-name { display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.pin-shop .icon { width: 15px; height: 15px; }
+.pin-shop .pin-num { font-size: 15px; font-weight: 700; }
+.pin-bar { width: 100%; height: 4px; margin-top: 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.pin-fill { display: block; height: 100%; background: #a86307; transform: scaleX(0); transform-origin: left; transition: transform var(--t-slow) var(--ease); }
+/* 약속은 다 모였지만 아직 켜진 것이 아니다. 노란 바탕은 문 연 가게에만 쓴다 */
+.pin-shop.is-full { --rim: 2px; --rim-c: var(--light-deep); box-shadow: 0 0 0 2px var(--light-deep), 0 4px 12px rgba(5, 9, 22, .45); }
+.pin-shop.is-own { --rim: 2.5px; --rim-c: var(--navy); box-shadow: 0 0 0 2.5px var(--navy), 0 0 0 4px var(--paper); }
+.pin-shop.is-mine { --rim: 2.5px; --rim-c: #a86307; box-shadow: 0 0 0 2.5px #a86307, 0 0 0 4px var(--paper); }
+.pin-shop.is-on { z-index: 5; --rim: 3px; --rim-c: var(--on-night); box-shadow: 0 0 0 3px var(--on-night), 0 2px 8px rgba(0, 0, 0, .5); }
+.pin-shop.is-quiet { opacity: .84; }
+.pin-shop.is-open { z-index: 4; background: var(--light); animation: pin-open 520ms var(--ease) both; }
+.pin-shop.is-open .pin-name { color: var(--light-ink); }
+.pin-shop.is-out { z-index: 2; background: var(--night-2); color: var(--on-night-2); --rim: 0px; box-shadow: inset 0 0 0 1px var(--night-line); }
+.pin-shop.is-out .pin-name { color: var(--on-night-3); }
+.pin-shop.is-out .pin-num { font-size: 13px; font-weight: 500; }
+.pin-shop.is-out.is-mine { --rim: 1.5px; --rim-c: var(--light); box-shadow: 0 0 0 1.5px var(--light); }
+.pin-shop.is-out.is-mine .pin-num, .pin-shop.is-key .pin-num { color: var(--light); font-weight: 700; }
+.pin-shop.is-key { --rim: 1.5px; --rim-c: var(--on-night-3); box-shadow: 0 0 0 1.5px var(--on-night-3); }
+.pin-shop:focus-visible { box-shadow: 0 0 0 3px var(--light), 0 0 0 5px var(--night-0); }
+/* 자리는 transform이 정하므로 크기를 바꾸면 이름표가 옆으로 튄다. 빛만 번지게 한다 */
+@keyframes pin-open { from { opacity: .8; box-shadow: 0 0 0 3px rgba(255, 198, 92, .9), 0 0 34px 16px rgba(255, 198, 92, .7); } }
+/* 겹쳐서 그림만 둔 가게와, 방의 상태를 기다리는 동안의 가게 */
+.pin-shop.is-dot { display: block; width: 44px; min-width: 0; height: 44px; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; opacity: 1; z-index: 1; animation: none; }
+.pin-shop.is-dot > :not(.pin-name), .pin-shop.is-dot .pin-name > span { display: none; }
+.pin-shop.is-dot .pin-name { position: absolute; inset: 0; justify-content: center; color: var(--ink); }
+.pin-shop.is-dot::after { left: 9px; bottom: 9px; width: 26px; height: 26px; margin: 0; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 2px var(--night-0); }
+.pin-shop.is-dot.is-mine::after { box-shadow: 0 0 0 2.5px #a86307; }
+.pin-shop.is-dot.is-out .pin-name { color: var(--on-night-2); }
+.pin-shop.is-dot.is-full::after { box-shadow: 0 0 0 2px var(--light-deep); }
+.pin-shop.is-dot.is-open::after { background: var(--light); }
+.pin-shop.is-dot.is-out::after { background: var(--night-2); box-shadow: 0 0 0 1.5px var(--on-night-3); }
+.pin-shop.is-dot:focus-visible::after { box-shadow: 0 0 0 4px var(--light); }
+.pin-shop.is-tiny { display: block; width: 12px; min-width: 0; height: 12px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; background: var(--on-night); box-shadow: 0 0 0 2px var(--night-0); pointer-events: none; }
+.pin-shop.is-tiny > *, .pin-shop.is-tiny::after { display: none; }
+
+.map-centre { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 0; }
+.map-centre-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--on-night); background: var(--navy); }
+
+/* ---------- 지도 단추와 출처 ---------- */
+.map-tools { position: absolute; z-index: 3; right: 12px; bottom: calc(var(--sheet, 0px) + 12px); display: grid; justify-items: end; }
+.map-btn { display: grid; place-items: center; justify-self: end; width: 44px; height: 44px; padding: 0; border: 0; background: var(--paper); color: var(--ink); }
+.map-btn { box-shadow: 0 1px 6px rgba(0, 0, 0, .4); border-radius: 12px; }
+.map-word { margin-bottom: 8px; }
+.map-btn:nth-last-child(2) { border-radius: 12px 12px 0 0; }
+.map-btn:nth-last-child(1) { border-radius: 0 0 12px 12px; border-top: 1px solid var(--line); }
+.map-btn:nth-last-child(3):not(.map-word) { margin-bottom: 8px; }
+.map-word { display: flex; align-items: center; justify-content: center; gap: 5px; width: auto; padding: 0 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.map-word:disabled { color: var(--ink-2); }
+.map-btn:active { background: var(--canvas-deep); }
+.map-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: -4px; }
+.map-credit { position: absolute; z-index: 1; left: 8px; bottom: calc(var(--sheet, 0px) + 6px); padding: 1px 6px; border-radius: 4px; background: rgba(11, 18, 38, .7); color: var(--on-night-2); font-size: 11px; line-height: 16px; pointer-events: none; }
+
+/* ---------- 접어 둔 글 ---------- */
+.about-part { margin-top: 24px; }
+.about-part > .h3 { margin-bottom: 8px; }
+.about-part .fine + .fine { margin-top: 8px; }
+.about .steps { margin-top: 14px; }
+.night-line { margin-bottom: 8px; font-size: var(--fs-16); font-weight: 500; line-height: 1.5; text-wrap: pretty; }
+.night-fold .btn { margin-top: 12px; }
+
+/* ---------- 범위 ---------- */
+.radius { display: flex; align-items: center; gap: 4px; margin-top: 10px; padding: 4px; border-radius: var(--r-ctl); background: var(--canvas); }
+.radius .step-btn { background: var(--paper); box-shadow: var(--shadow); }
+.radius .step-btn:disabled { opacity: .32; cursor: default; }
+.radius-now { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: center; gap: 0 8px; padding: 0 4px; border: 0; border-radius: 8px; background: none; color: var(--ink); }
+.radius-value { white-space: nowrap; font-size: var(--fs-16); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(0, 0, 0, .25); text-underline-offset: 4px; }
+.radius-walk { font-size: var(--fs-14); color: var(--ink-2); }
+.range-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.range-form .fine { margin-top: 4px; }
+.range-form .input { min-width: 0; font-size: var(--fs-20); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pin, .pin * { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .pin-shop, .map-btn { border: 1px solid ButtonText; }
+}
+
+/* 휴대폰의 보고서: 지도가 낮아서 지도 단추가 머리줄까지 올라간다. 여기서는 지도를 움직일 일이 없다 */
+@media (max-width: 899.98px) { .app[data-phase="report"] .map-tools { display: none; } }
+
+/* 발표장의 큰 화면: 뒷줄에서도 이름과 수가 읽히게 한다. js/mapview.js의 LARGE와 함께 바꾼다 */
+@media (min-width: 1700px) and (min-height: 880px) {
+  .pin-shop:not(.is-dot):not(.is-tiny) { min-width: 118px; padding: 7px 12px 9px; border-radius: 13px; }
+  .pin-shop .pin-name { gap: 5px; font-size: 17px; }
+  .pin-shop .icon { width: 21px; height: 21px; }
+  .pin-shop .pin-num { font-size: 23px; }
+  .pin-shop.is-out .pin-num { font-size: 19px; }
+  .pin-shop .pin-bar { height: 5px; margin-top: 4px; }
+  .map-credit { font-size: 13px; line-height: 18px; }
+}
+
+/* 휴대폰: 이름표를 작게 해서 여덟 곳이 서로 덮지 않게 한다. 크기는 두 손가락이나 범위 단추로 바꾼다 */
+@media (max-width: 599.98px) {
+  .map-btn[data-zoom] { display: none; }
+  .map-btn:nth-last-child(3):not(.map-word), .map-word:nth-last-child(3) { margin-bottom: 0; border-radius: 12px; }
+  .pin-shop:not(.is-dot):not(.is-tiny) { min-width: 62px; min-height: 0; padding: 3px 6px 4px; border-radius: 8px; }
+  .pin-shop:not(.is-dot)::before { content: ""; position: absolute; inset: -4px 0; }
+  .pin-shop .pin-name { font-size: 11px; }
+  .pin-shop .icon { width: 13px; height: 13px; }
+  .pin-shop .pin-num, .pin-shop.is-out .pin-num { font-size: 13px; }
+  .pin-shop .pin-bar { display: none; }
+  .pin-shop.is-open:not(.is-dot) { padding: 5px 8px; }
+  .pin-shop.is-open:not(.is-dot) .pin-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .pin-shop.is-open:not(.is-dot) .pin-num { display: none; }
+}
+/* 휴대폰의 보고서: 낮은 띠 지도에는 불 켜진 점과 꺼진 점만 */
+@media (max-width: 599.98px) {
+  .app[data-phase="report"] .pin-shop.is-dot .icon { display: none; }
+  .app[data-phase="report"] .pin-shop.is-dot::after { left: 15px; bottom: 15px; width: 14px; height: 14px; }
+}

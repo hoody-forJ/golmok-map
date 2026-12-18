@@ -1,4 +1,4 @@
-// Lighting rule for a conditional joint late opening. Same rule as engine.py.
+// Lighting rule for a conditional joint late opening. Written twice on purpose: a separate Python version gives the same answers for 3,000 random inputs (tools/check_rule.mjs).
 // shops:   [{id, k, m}]   k = least number of OTHER shops that must also open,
 //                         m = least number of pledged visitors for this shop
 // pledges: [{visitor, shop}]  free pledges; one visitor counts once per shop

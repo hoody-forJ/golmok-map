@@ -1,48 +1,37 @@
-// 성수동 소상공인 현장 의견조사 데이터 (상호 비공개, 확정 협약 아닌 사전 의견조사)
-// 내일(12/18) 대면 조사 및 DM 회신이 들어오면 아래 숫자만 수정하면 UI에 즉시 반영됩니다.
+// 성수 가게에 직접 물어본 답. 가게 이름 없이 수만 적는다.
+// 연장 대상과 식당의 QR 비치 응답을 합치지 않는다. 날짜가 없거나 합계가 맞지 않으면 숨긴다.
 (function (A) {
-  A.survey = {
-    updatedAt: '2026. 12. 17. 16:00 기준 (12/18 대면 조사 업데이트 예정)',
-    // 본선 타깃 상권 (성수동 100% 실제 접촉 수치 — 절대 타 상권과 합산 금지)
-    seongsu: {
-      coldCall: {
-        tried: 30,
-        answered: 1,
-        declined: 29,
-        insight: '영업 중(15~16시) 개별 콜드콜 전환율 3%(1/30) → 개별 영업이 아닌 성동구·상인회 공동마케팅(B2G) 채널 진입의 현장 실증 근거'
-      },
-      dmSent: 8,
-      // 12/18 대면 + DM 회신 확보 시 아래 숫자를 실제 응답 수로 교체하세요
-      dmAndVisit: {
-        asked: 1,        // 현재 응답 완료 1곳 (성수동 카페 A)
-        yes: 0,
-        conditional: 1,  // 조건부 검토
-        no: 0,
-        pledgesMedian: null, // 예: 10 (실제 응답 입력 시 표시)
-        shopsMedian: null    // 예: 5  (실제 응답 입력 시 표시)
-      },
-      qrPartner: {
-        asked: 0,
-        yes: 0,
-        conditional: 0,
-        no: 0
-      },
-      quotes: [
-        {
-          role: '성수동 1차 전화 접촉 30곳 요약',
-          text: '오후 영업 중 낯선 전화는 응대 여력이 부족해 29곳이 통화 불가·거절 — 개별 가게 설득 대신 상인회·자치구 일괄 안내 구조가 현실적임을 확인.'
-        }
-        // 내일 12/18 대면 조사 후 아래 형식으로 실제 익명 인용구 2~3줄 추가:
-        // { role: '성수2가 카페 A', text: '“혼자 열기는 인건비가 부담되지만, 손님 약속이 모이고 이웃 가게가 같이 열면 해볼 만하다”' }
-      ]
-    },
-    // 확산 참고용 분리 표기 (성수동 수치와 절대 합산하지 않음)
-    otherDistricts: {
-      label: '서울 타 골목 확산 참고 (강북·성동 6권역)',
-      preparedList: 30,
-      asked: 0,
-      positive: 0
-    }
+  const data = {
+    asked: 0,            // 물어본 가게 수
+    yes: 0,              // 시범을 하면 참여하고 싶다
+    conditional: 0,      // 조건이 맞으면
+    no: 0,               // 아니다
+    pledgesMedian: null, // 늦게 여는 데 필요하다고 한 약속 수의 가운데 값
+    qr: { asked: 0, yes: 0, conditional: 0, no: 0 }, // 식당 QR 비치 응답만 따로 합산
+    when: ''             // 물어본 날
   };
+  // 처음 화면과 보고서에 넣을 문장. 물어본 가게가 없으면 빈 목록
+  const lines = (d) => {
+    const s = d || data;
+    const valid = row => row && [row.asked, row.yes, row.conditional, row.no]
+      .every(x => Number.isSafeInteger(x) && x >= 0) && row.asked === row.yes + row.conditional + row.no;
+    if (!A.copy || !s.when || !String(s.when).trim() || !valid(s) || (s.qr && !valid(s.qr))) return [];
+    if (s.pledgesMedian != null && !(Number.isFinite(s.pledgesMedian) && s.pledgesMedian > 0)) return [];
+    return A.copy.survey.lines(s);
+  };
+  // 12월 17~18일 성수동 현장 사전 접촉 기록 (상호 비공개, 참여 약속 수와 분리)
+  const outreach = {
+    when: '2026년 12월 17~18일',
+    calls: { tried: 20, answered: 1 },
+    dm: { tried: 10, answered: 1 },
+    note: '개별 접촉 30곳(전화 20곳 중 1곳, DM 10곳 중 1곳)에서 답을 들었어요. 한 곳씩 모으기 어려워 상인회·구청 단위로 진입하려 해요.',
+    disclaimer: '사전 의견 조사 기록이며, 참여를 약속한 수가 아니에요.'
+  };
+  const outreachLines = () => [
+    outreach.when + ' · 전화 ' + outreach.calls.tried + '곳 중 ' + outreach.calls.answered + '곳, DM ' + outreach.dm.tried + '곳 중 ' + outreach.dm.answered + '곳 응답',
+    outreach.note,
+    outreach.disclaimer
+  ];
+  A.survey = { data, lines, outreach, outreachLines };
   if (typeof module !== 'undefined') module.exports = A.survey;
 })(globalThis.Alley = globalThis.Alley || {});

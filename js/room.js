@@ -12,10 +12,10 @@
   const VISITOR_RE = /^[A-Za-z0-9_-]{1,64}$/;
   const SHOP_RE = /^[A-Za-z0-9]{1,8}$/;
   const HOST_RE = /^[A-Za-z0-9]{12}$/;
-  const SPOTS = ['r1', 'r2', 'sns'];
   const UP_EVENTS = ['hello', 'ping', 'pledge'];
   const MAX_FRAME = 65536;   // 받는 글 한 건의 최대 길이 (글자)
   const MAX_STATE = 32768;   // 보내는 골목 상태의 최대 길이 (글자)
+  const MAX_HOSTS = 50;      // 손님이 한 방에서 바꿔 따라가는 가게 화면 수의 상한
   const MAX_PEOPLE = 1000;   // 가게가 기억하는 손님 수의 상한
 
   // 시간 값(ms). 시험에서만 줄여 쓴다.
@@ -26,7 +26,7 @@
     life: 20000,       // 살아 있다는 신호 간격 (손님 ping, 가게의 상태 다시 보내기)
     away: 45000,       // 이 시간 동안 소식이 없으면 떠난 것으로 본다
     answer: 8000,      // 손님이 hello 뒤에 가게 답을 기다리는 시간
-    heartbeat: 25000,  // Phoenix heartbeat 간격
+    heartbeat: 15000,  // Phoenix heartbeat 간격
     connect: 10000,    // 연결과 입장을 기다리는 시간
     probe: 4000,       // 깨어난 뒤 heartbeat 답을 기다리는 시간
     backoffMin: 500,   // 다시 잇기 첫 쉼
@@ -73,19 +73,25 @@
     if (!isObj(c)) return null;
     const url = typeof c.url === 'string' ? c.url.trim().replace(/\/+$/, '') : '';
     const key = typeof c.key === 'string' ? c.key.trim() : '';
+    const pub = typeof c.publicBaseUrl === 'string' ? c.publicBaseUrl.trim() : '';
+    const publicBaseUrl = /^https:\/\/[^\s?#]+$/i.test(pub) ? (pub.endsWith('/') ? pub : pub + '/') : '';
     if (!/^https?:\/\/[^\s/?#]+$/i.test(url) || !/^[\x21-\x7e]{1,4096}$/.test(key)) return null;
     return {
       ws: url.replace(/^http/i, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(key) + '&vsn=1.0.0',
       rest: url + '/realtime/v1/api/broadcast',
       key,
+      publicBaseUrl,
       // 예전 anon 키(JWT)만 토큰으로도 보낸다. sb_ 키는 apikey로만 쓴다
       token: /^[\w-]+\.[\w-]+\.[\w-]+$/.test(key) ? key : null
     };
   }
 
   function available() {
+    const cfg = config();
     const loc = globalThis.location;
-    return !!(config() && loc && /^https?:$/.test(String(loc.protocol)) &&
+    const proto = loc ? String(loc.protocol) : '';
+    const okProto = /^https?:$/.test(proto) || (proto === 'file:' && !!(cfg && cfg.publicBaseUrl));
+    return !!(cfg && okProto &&
       typeof globalThis.WebSocket === 'function' && typeof globalThis.fetch === 'function' && globalThis.crypto);
   }
 
@@ -93,15 +99,14 @@
     return randomFrom(ALPHABET, 6);
   }
 
-  function spotIds() {
-    return A.alley && isObj(A.alley.SPOTS) ? Object.keys(A.alley.SPOTS) : SPOTS;
-  }
-
-  function link(code, spot) {
+  function link(code) {
+    const cfg = config();
     const loc = globalThis.location;
-    const base = loc ? String(loc.href).split('#')[0].split('?')[0] : '';
-    const at = spotIds().includes(spot) ? spot : 'r1';
-    return base + '#r=' + (CODE_RE.test(code) ? code : '') + '&at=' + at;
+    const proto = loc ? String(loc.protocol) : '';
+    const base = proto === 'file:' && cfg && cfg.publicBaseUrl
+      ? cfg.publicBaseUrl
+      : loc ? String(loc.href).split('#')[0].split('?')[0] : '';
+    return base + '#r=' + (CODE_RE.test(code) ? code : '');
   }
 
   function parse(hash) {
@@ -109,9 +114,7 @@
     let params;
     try { params = new URLSearchParams(hash.replace(/^#/, '')); } catch (e) { return null; }
     const code = String(params.get('r') || '').toUpperCase();
-    if (!CODE_RE.test(code)) return null;
-    const at = params.get('at');
-    return { code, spot: spotIds().includes(at) ? at : 'r1' };
+    return CODE_RE.test(code) ? { code } : null;
   }
 
   // 시간표 하나. 닫을 때 남은 타이머를 한 번에 지운다
@@ -144,10 +147,11 @@
     const onOnline = () => onWake(Infinity);
     const onShow = (e) => { if (e && e.persisted) onWake(Infinity); };
     if (doc) doc.addEventListener('visibilitychange', onVisible);
-    if (win) { win.addEventListener('online', onOnline); win.addEventListener('pageshow', onShow); }
+    // 인터넷이 끊기면 다음 heartbeat를 기다리지 않고 바로 확인한다
+    if (win) { win.addEventListener('offline', onOnline); win.addEventListener('online', onOnline); win.addEventListener('pageshow', onShow); }
     return () => {
       if (doc) doc.removeEventListener('visibilitychange', onVisible);
-      if (win) { win.removeEventListener('online', onOnline); win.removeEventListener('pageshow', onShow); }
+      if (win) { win.removeEventListener('offline', onOnline); win.removeEventListener('online', onOnline); win.removeEventListener('pageshow', onShow); }
     };
   }
 
@@ -324,7 +328,9 @@
     const t = clock();
     const hostId = randomFrom('ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', 12);
     const up = code + '-up', down = code + '-down';
-    const people = new Map();   // 방문자 id -> { seen, q }
+    const people = new Map();   // 방문자 id -> { seen, q, hits }
+    const BURST_WINDOW_MS = 2000;
+    const BURST_MAX = 6; // 2초 내 6회 초과 연타 도배만 차단 (정상 가게 변경·시험은 모두 통과)
     let tokens = timing.budget, tokensAt = now();
     let latest = null, latestJson = '', seq = 0, lastSent = 0, need = false, closed = false, status = '';
     let flushTimer = null, lifeTimer = null;
@@ -389,15 +395,21 @@
       const isNew = !rec;
       if (isNew) {
         if (people.size >= MAX_PEOPLE) return;
-        rec = { seen: 0, q: 0 };
+        rec = { seen: 0, q: 0, hits: [] };
         people.set(p.v, rec);
       }
-      rec.seen = now();
+      const ts = now();
+      rec.seen = ts;
       if (isNew) call(cb.onPeople, people.size);
-      // 같은 약속이 두 번 와도 한 번만 넘긴다. 순번이 더 큰 것만 새 약속이다
+      // 같은 약속이 두 번 와도 한 번만 넘긴다. 순번이 더 큰 것만 새 약속이며, 2초 내 과도한 도배는 걸러낸다
       if (sameEve && p.q > rec.q) {
+        if (event === 'pledge') {
+          rec.hits = rec.hits.filter((t0) => ts - t0 < BURST_WINDOW_MS);
+          if (rec.hits.length >= BURST_MAX) return;
+          rec.hits.push(ts);
+        }
         rec.q = p.q;
-        if (!(isNew && p.s === null)) call(cb.onPledge, p.v, p.s);
+        if (!(isNew && p.s === null)) call(cb.onPledge, p.v, p.s, p.e);
       }
       if (event === 'hello' || isNew) { need = true; schedule(); }
     }
@@ -445,6 +457,7 @@
     const rest = restSender(cfg, t);
     let mine = { s: null, q: 0, e: null };
     let hostH = '', hostN = 0, lastJson = '';
+    const seen = new Set();     // 이 방에서 본 가게 화면들
     let connected = false, everLost = false, hostOk = false, gone = false, closed = false, everOpen = false, status = '';
     let answerTimer = null, awayTimer = null, lifeTimer = null, helloTimer = null, pledgeTimer = null;
     let helloTries = 0, pledgeTries = 0;
@@ -517,6 +530,8 @@
       if (!keysAre(p, ['h', 'n', 's']) || typeof p.h !== 'string' || !HOST_RE.test(p.h) ||
           !Number.isSafeInteger(p.n) || p.n < 1 || !isObj(p.s)) return;
       if (p.h === hostH && p.n <= hostN) return;
+      // 탭을 복제하면 같은 방을 여는 가게 화면이 둘이 된다. 나중에 열린 쪽만 따르고 먼저 것은 새 것이 떠난 뒤에만 듣는다
+      if (p.h !== hostH && hostOk && (seen.has(p.h) || seen.size >= MAX_HOSTS)) return;
       let json;
       try { json = JSON.stringify(p.s); } catch (e) { return; }
       if (json.length > MAX_STATE) return;
@@ -524,6 +539,7 @@
       // 가게 화면이 새로 열렸다(새로 고침 등). 가게가 손님 수를 바로 다시 셀 수 있게 흩어서 인사한다
       if (hostH && p.h !== hostH && connected) hello(Math.round(Math.random() * timing.recount));
       hostH = p.h; hostN = p.n;
+      seen.add(p.h);
       hostOk = true; gone = false;
       answerTimer = t.cancel(answerTimer);
       watchHost();

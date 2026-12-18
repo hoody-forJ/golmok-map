@@ -4,6 +4,10 @@
 // Realtime 설정의 'Allow public access to channels'가 켜져 있어야 한다 (기본값은 켜짐).
 // 시험할 때는 tools/room-server.mjs가 이 파일 대신 자기 주소를 넣은 설정을 내준다.
 (function (A) {
-  A.roomConfig = { url: 'https://ujxpkwevzvgolqljcxim.supabase.co', key: 'sb_publishable_bmg5_g5LJdsHzc6Xz4obhQ_F0Km37Dg' };
+  A.roomConfig = {
+    url: 'https://ujxpkwevzvgolqljcxim.supabase.co',
+    key: 'sb_publishable_bmg5_g5LJdsHzc6Xz4obhQ_F0Km37Dg',
+    publicBaseUrl: 'https://hoody-forj.github.io/golmok-map/'
+  };
   if (typeof module !== 'undefined') module.exports = A.roomConfig;
 })(globalThis.Alley = globalThis.Alley || {});

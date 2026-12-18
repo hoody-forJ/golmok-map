@@ -1,139 +1,104 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>골목점등 · 성수동 야간 지도 시연 (서울다발광)</title>
-  <meta name="description" content="약속이 모인 밤에만 이웃 5곳이 함께 켜지는 조건부 야간 개점 플랫폼 · 성수동2가 실제 지도 라이브 시연">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="./css/app.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>골목점등 · 약속이 모인 밤에만 켜지는 골목</title>
+<meta name="description" content="가게가 조건을 걸고 손님은 QR로 ‘갈게요’를 눌러요. 20시 30분에 조건이 맞는 가게가 5곳 이상이면 그 가게들만 23시 30분까지 열어요.">
+<meta name="application-name" content="골목점등">
+<meta name="apple-mobile-web-app-title" content="골목점등">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="골목점등">
+<meta property="og:title" content="골목점등 · 약속이 모인 밤에만 켜지는 골목">
+<meta property="og:description" content="가게가 조건을 걸고 손님은 QR로 ‘갈게요’를 눌러요. 20시 30분에 조건이 맞는 가게가 5곳 이상이면 그 가게들만 23시 30분까지 열어요.">
+<meta property="og:url" content="https://hoody-forj.github.io/golmok-map/">
+<meta property="og:image" content="https://hoody-forj.github.io/golmok-map/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="성수의 밤 지도에서 약속이 모인 가상 가게 5곳만 켜진 그림">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B1226">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://ujxpkwevzvgolqljcxim.supabase.co wss://ujxpkwevzvgolqljcxim.supabase.co; base-uri 'self'; form-action 'self'">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+// 약한 인터넷에서 파일 하나를 못 받으면 저절로 다시 불러온다. 두 번까지 하고, 그래도 안 되면 그렇게 말한다
+(function () {
+  var KEY = 'night-alley-reload', failed = false;
+  window.addEventListener('error', function (e) {
+    var el = e.target;
+    if (failed || !el || !(el.tagName === 'SCRIPT' || (el.tagName === 'LINK' && el.rel === 'stylesheet'))) return;
+    failed = true;
+    var n = 2;
+    try { n = Number(sessionStorage.getItem(KEY)) || 0; sessionStorage.setItem(KEY, String(n + 1)); } catch (err) { n = 2; }
+    if (n < 2) { setTimeout(function () { location.reload(); }, 500 + n * 1500); return; }
+    try { sessionStorage.removeItem(KEY); } catch (err) { /* 그대로 둔다 */ }
+    document.addEventListener('DOMContentLoaded', function () {
+      var app = document.getElementById('app');
+      if (!app || app.querySelector('button')) return;
+      app.className = 'load-error';
+      app.innerHTML = '<main class="screen" role="alert"><h1 class="title">화면을 다 받지 못했어요</h1><p class="sub">인터넷 연결을 확인해 주세요.</p><button type="button" class="btn btn-main" onclick="location.reload()">다시 불러오기</button></main>';
+    });
+  }, true);
+  window.addEventListener('load', function () { if (!failed) { try { sessionStorage.removeItem(KEY); } catch (err) { /* 그대로 둔다 */ } } });
+  if (location.protocol !== 'file:') {
+    var pf = document.createElement('link');
+    pf.rel = 'preload';
+    pf.href = "fonts/alley-sans.woff?v=1218";
+    pf.as = 'font';
+    pf.type = 'font/woff';
+    pf.crossOrigin = 'anonymous';
+    document.head.appendChild(pf);
+  }
+})();
+</script>
+<link rel="stylesheet" href="css/tokens.css?v=1218">
+<link rel="stylesheet" href="css/app.css?v=1218">
+<link rel="stylesheet" href="css/panel.css?v=1218">
+<link rel="stylesheet" href="css/map.css?v=1218">
+<link rel="stylesheet" href="css/report.css?v=1218">
+<script defer src="js/brand.js?v=1218"></script>
+<script defer src="js/copy.js?v=1218"></script>
+<script defer src="js/engine.js?v=1218"></script>
+<script defer src="js/suggest.js?v=1218"></script>
+<script defer src="js/place.js?v=1218"></script>
+<script defer src="js/alley.js?v=1218"></script>
+<script defer src="js/visit.js?v=1218"></script>
+<script defer src="js/decide.js?v=1218"></script>
+<script defer src="js/nights.js?v=1218"></script>
+<script defer src="js/sources.js?v=1218"></script>
+<script defer src="js/survey.js?v=1218"></script>
+<script defer src="data/map/seongsu.js?v=1218"></script>
+<script defer src="js/city.js?v=1218"></script>
+<script defer src="js/map.js?v=1218"></script>
+<script defer src="js/mapview.js?v=1218"></script>
+<script defer src="js/charts.js?v=1218"></script>
+<script defer src="js/buyer.js?v=1218"></script>
+<script defer src="js/report.js?v=1218"></script>
+<script defer src="js/qr.js?v=1218"></script>
+<script defer src="js/room-config.js?v=1218"></script>
+<script defer src="js/room.js?v=1218"></script>
+<script defer src="js/ui.js?v=1218"></script>
+<script defer src="js/together.js?v=1218"></script>
+<script defer src="js/about.js?v=1218"></script>
+<script defer src="js/range.js?v=1218"></script>
+<script defer src="js/guest.js?v=1218"></script>
+<script defer src="js/effect.js?v=1218"></script>
+<script defer src="js/present.js?v=1218"></script>
+<script defer src="js/main.js?v=1218"></script>
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- 전체 배경 실제 성수 야간 지도 -->
-    <div id="map" class="map-canvas" role="region" aria-label="성수동2가 실제 야간 지도"></div>
-
-    <!-- 상단 플로팅 헤더 -->
-    <header class="top-bar">
-      <div class="brand-wrap">
-        <button type="button" id="btn-brand" class="brand-btn" aria-label="처음 화면으로">
-          <span class="brand-bulb" aria-hidden="true"></span>
-          <span class="brand-title">골목점등</span>
-          <span class="brand-sub">성수2가</span>
-        </button>
-        <div id="live-pill" class="live-pill" hidden>
-          <span class="live-dot"></span>
-          <span id="live-pill-text">LIVE</span>
-        </div>
-      </div>
-
-      <!-- 타임라인 진행 바 (데스크톱) -->
-      <nav class="stepper" aria-label="진행 단계" id="stepper"></nav>
-
-      <!-- 우측 액션 -->
-      <div class="top-actions">
-        <div id="role-switch" class="role-switch" role="radiogroup" aria-label="역할 바꾸기">
-          <button type="button" class="role-btn" role="radio" data-role="shop" aria-checked="true">가게</button>
-          <button type="button" class="role-btn" role="radio" data-role="guest" aria-checked="false">손님</button>
-        </div>
-        <div id="phase-badge" class="phase-badge" hidden>결과 요약</div>
-        <button type="button" id="btn-live-top" class="icon-btn is-amber" title="현장 QR 라이브 모드">
-          <span class="btn-dot"></span><span class="hide-sm">LIVE QR</span>
-        </button>
-        <button type="button" id="btn-sources" class="icon-btn" title="데이터 출처">
-          <span class="hide-sm">데이터 출처</span><span class="show-sm" aria-hidden="true">ⓘ</span>
-        </button>
-        <button type="button" id="btn-restart" class="icon-btn" title="처음부터">
-          <span class="hide-sm">처음부터</span><span class="show-sm" aria-hidden="true">↺</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- 좌측 상단 지도 오버레이 HUD (성수 골목 상태 & 평소/점등 미리보기 토글) -->
-    <aside class="map-hud" id="map-hud" aria-label="성수 골목 지도 상태">
-      <div class="hud-row">
-        <span class="hud-eyebrow" id="hud-eyebrow">성수2가 · 연무장길 실제 지도</span>
-        <span class="hud-clock" id="hud-clock">22시 이후 미리보기</span>
-      </div>
-      <div class="hud-status" id="hud-status">
-        <span class="hud-count" id="hud-count">5곳 점등 가능</span>
-        <span class="hud-desc" id="hud-desc">가게 핀을 눌러 상세 조건을 확인하세요</span>
-      </div>
-      <div class="hud-toggle" id="intro-map-toggle">
-        <button type="button" class="hud-seg" data-preview="off" aria-pressed="false">평소 밤 (암전)</button>
-        <button type="button" class="hud-seg is-active" data-preview="on" aria-pressed="true">약속 모인 밤 (5곳 점등)</button>
-      </div>
-      <div class="hud-legend" id="hud-legend">
-        <span><i class="dot dot-lit"></i>23:30 점등</span>
-        <span><i class="dot dot-dim"></i>미점등</span>
-        <span><i class="dot dot-qr"></i>QR 파트너 식당</span>
-        <span><i class="dot dot-venue"></i>상상플래닛(본선)</span>
-      </div>
-    </aside>
-
-    <!-- 우측 플로팅 패널 (모바일에서는 하단 바텀시트) -->
-    <main class="side-panel" id="side-panel" aria-live="polite">
-      <div class="sheet-handle-wrap" id="sheet-toggle" aria-label="패널 크기 조절">
-        <span class="sheet-handle"></span>
-      </div>
-      <div class="panel-scroll" id="panel-body"></div>
-      <div class="panel-footer" id="panel-footer"></div>
-    </main>
-
-    <!-- 발표자 리모컨 힌트 (?present=1 전용) -->
-    <div id="presenter-bar" class="presenter-bar" hidden>
-      <span>발표자 리모컨:</span>
-      <kbd>1</kbd>처음 <kbd>2</kbd>실패 <kbd>3</kbd>성공 <kbd>4</kbd>라이브QR <kbd>5</kbd>보고서 <kbd>6</kbd>서울확산
-    </div>
-  </div>
-
-  <!-- 네이티브 Modal Dialog 1: 현장 LIVE QR (Modern Web Guidance 준수) -->
-  <dialog id="dialog-live" class="modal-dialog" closedby="any" aria-labelledby="dialog-live-title">
-    <div class="modal-head">
-      <div>
-        <span class="modal-eyebrow">SUPABASE REALTIME · 다중 휴대폰 동시 체험</span>
-        <h1 id="dialog-live-title" class="modal-title">현장 QR로 다 같이 성수 골목 켜기</h1>
-      </div>
-      <form method="dialog">
-        <button type="submit" class="modal-close" aria-label="닫기">✕</button>
-      </form>
-    </div>
-    <div id="live-modal-body" class="modal-body"></div>
-  </dialog>
-
-  <!-- 네이티브 Modal Dialog 2: 데이터 출처 -->
-  <dialog id="dialog-sources" class="modal-dialog" closedby="any" aria-labelledby="dialog-sources-title">
-    <div class="modal-head">
-      <div>
-        <span class="modal-eyebrow">OPEN DATA · 투명성 고지</span>
-        <h1 id="dialog-sources-title" class="modal-title">사용한 공공데이터 및 산식 출처</h1>
-      </div>
-      <form method="dialog">
-        <button type="submit" class="modal-close" aria-label="닫기">✕</button>
-      </form>
-    </div>
-    <div id="sources-modal-body" class="modal-body"></div>
-  </dialog>
-
-  <noscript>
-    <div style="padding:24px; color:#fff; background:#0F172A; font-family:sans-serif;">
-      이 페이지는 자바스크립트를 켜야 성수동 야간 지도를 볼 수 있어요.
-    </div>
-  </noscript>
-
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="./js/engine.js"></script>
-  <script src="./js/suggest.js"></script>
-  <script src="./js/geo-data.js"></script>
-  <script src="./js/alley.js"></script>
-  <script src="./js/nights.js"></script>
-  <script src="./js/sources.js"></script>
-  <script src="./js/survey.js"></script>
-  <script src="./js/qr.js"></script>
-  <script src="./js/room-config.js"></script>
-  <script src="./js/room.js"></script>
-  <script src="./js/map-view.js"></script>
-  <script src="./js/app.js"></script>
+<noscript><p class="noscript">이 페이지는 자바스크립트를 켜야 볼 수 있어요.</p></noscript>
+<div id="app" class="app" data-phase="pledge">
+<header class="top" aria-hidden="true"><p class="brand"><span class="mark"><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span></span></p></header>
+<section class="stage" aria-hidden="true"></section>
+<main class="panel"></main>
+<p class="boot" role="status"><strong>성수 골목 지도를 불러오고 있어요</strong><span>인터넷이 느리면 조금 더 걸려요.</span></p>
+</div>
 </body>
 </html>

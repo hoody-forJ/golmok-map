@@ -1,0 +1,77 @@
+/* 색, 글자, 간격, 모양의 기준값. 다른 css는 여기 값만 쓴다. */
+/* 화면에 쓰는 글자만 담은 글꼴(Noto Sans KR). tools/build_font.py로 만든다. */
+@font-face {
+  font-family: "Alley Sans";
+  src: url("../fonts/alley-sans.woff?v=1218") format("woff");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  /* 밤 */
+  --night-0: #0B1226;
+  --night-1: #131D38;
+  --night-2: #1C2947;
+  --night-line: rgba(255, 255, 255, .12);
+  --on-night: #F2F5FC;
+  --on-night-2: #C9D2EA;
+  --on-night-3: #93A1C6;
+
+  /* 흰 패널 */
+  --paper: #FFFFFF;
+  --canvas: #F5F5F7;
+  --line: rgba(0, 0, 0, .08);
+  --ink: #1D1D1F;
+  --ink-2: #5F6470;
+  --navy: #1F2F57;
+  --navy-tint: #E9EDF7;
+  /* 마우스를 올렸을 때: 밝아지지 않고 더 짙어진다 */
+  --navy-deep: #172548;
+  --navy-tint-deep: #DCE3F3;
+  --canvas-deep: #EBEBF0;
+
+  /* 불빛: 약속과 문 연 가게에만 쓴다 */
+  --light: #FFC65C;
+  --light-soft: #FFE3A6;
+  --light-ink: #7A4A00;
+  --light-tint: #FFF4DC;
+  --light-deep: #FFB83A;
+
+  /* 차트 */
+  --eve: #3A5BA0;
+  --late: #B8740F;
+
+  /* 글자 */
+  --font: "Alley Sans", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --fs-12: .75rem;
+  --fs-14: .875rem;
+  --fs-16: 1rem;
+  --fs-20: 1.25rem;
+  --fs-28: 1.75rem;
+  --fs-40: 2.5rem;
+  --lh-head: 1.25;
+  --lh-body: 1.55;
+  --track-head: -.02em;
+
+  /* 간격 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  /* 모양 */
+  --r-card: 14px;
+  --r-ctl: 10px;
+  --r-full: 999px;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .06);
+  --tap: 44px;
+
+  /* 움직임 */
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --t-fast: 120ms;
+  --t-mid: 200ms;
+  --t-slow: 260ms;
+}
