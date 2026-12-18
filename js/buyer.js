@@ -117,8 +117,13 @@
     const costEl = h('dd', { class: 'num' });
     const marEl = h('dd', { class: 'num by-sim-hi' });
     const fmtMan = (man) => {
+      if (typeof c.simFmt === 'function') return c.simFmt(man);
       if (man >= 10000) return (man / 10000).toFixed(2).replace(/\.00$/, '') + '억 원';
       return A.copy.num(Math.round(man)) + '만 원';
+    };
+    const fmtMargin = (man) => {
+      if (typeof c.simMarginFmt === 'function') return c.simMarginFmt(man);
+      return '+' + fmtMan(man) + ' (약 66%)';
     };
     const btns = tiers.map((t) => {
       const b = h('button', { type: 'button', class: 'rp-preset-btn', text: t.label, on: { click: () => { selected = t.n; drawSim(); } } });
@@ -130,7 +135,7 @@
       const margin = rev - cost;
       setText(revEl, fmtMan(rev));
       setText(costEl, fmtMan(cost));
-      setText(marEl, '+' + fmtMan(margin) + ' (약 66%)');
+      setText(marEl, fmtMargin(margin));
       btns.forEach((x) => flag(x.b, 'is-on', x.n === selected));
     }
     drawSim();

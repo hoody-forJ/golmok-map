@@ -396,6 +396,23 @@
     return out;
   }
 
+  // 17:00~20:29 수요 집중 추천용 야간 상황 #키워드(판정 규칙 engine.js와 완전 분리)
+  const SHOP_TAGS = Object.freeze({
+    A: ['no_alcohol', 'quiet_talk', 'decaf', 'solo_work'],
+    B: ['no_alcohol', 'late_dessert', 'quiet_talk'],
+    C: ['no_alcohol', 'goods_walk'],
+    D: ['no_alcohol', 'decaf', 'solo_work'],
+    E: ['no_alcohol', 'late_dessert', 'quiet_talk'],
+    F: ['quiet_talk', 'no_alcohol'],
+    G: ['goods_walk', 'no_alcohol'],
+    H: ['quiet_talk', 'decaf', 'solo_work'],
+    I: ['late_dessert', 'no_alcohol'],
+    J: ['quiet_talk'],
+    K: ['goods_walk'],
+    L: ['decaf', 'solo_work', 'quiet_talk']
+  });
+  const tagsOf = (id) => (has(SHOP_TAGS, id) ? SHOP_TAGS[id].slice() : []);
+
   // 가까운 가게부터. 약속 수(given)를 주면 그 순간의 수로 쓴다
   function recommend(state, visitorId, given) {
     if (!valid(state)) return [];
@@ -411,6 +428,26 @@
         count: cnt[s.id], m: s.m, missing: Math.max(0, s.m - cnt[s.id]), short: short[s.id] || 0, ready: opens.indexOf(s.id) >= 0,
         helps: g.given ? 0 : helpsFrom(state, now, s.id, visitorId), mine: mineId === s.id
       }));
+  }
+
+  // 취향 일치(55%) × 점등 임계치 근접도(35%) × 걸어갈 거리(10%) 우선 정렬. 20:30 판정 규칙(engine.js)은 바꾸지 않는다
+  function matchShops(rows, selectedTags) {
+    const picked = Array.isArray(selectedTags) ? selectedTags.filter((t) => typeof t === 'string' && t) : [];
+    const enriched = (rows || []).map((r) => {
+      const tags = tagsOf(r.id);
+      const matched = picked.length ? tags.filter((t) => picked.indexOf(t) >= 0) : [];
+      const matchRatio = picked.length ? matched.length / picked.length : 0;
+      const prox = r.helps > 0 ? 1 : r.missing > 0 ? Math.min(0.95, r.count / Math.max(1, r.m)) : 0.35;
+      const walkScore = Math.max(0, 1 - (r.distance || 0) / 500);
+      const score = picked.length ? Math.round((matchRatio * 0.55 + prox * 0.35 + walkScore * 0.10) * 100) : 0;
+      return Object.assign({}, r, { tags, matched, score });
+    });
+    if (!picked.length) return { items: enriched, tip: enriched.find((x) => x.helps > 0) || null };
+    const filtered = enriched
+      .filter((x) => x.matched.length > 0)
+      .sort((a, b) => b.matched.length - a.matched.length || b.score - a.score || b.helps - a.helps || a.distance - b.distance);
+    const tip = filtered.find((x) => x.helps > 0) || filtered.find((x) => x.missing > 0) || null;
+    return { items: filtered, tip };
   }
 
   // ---------- 판정 결과를 글로 ----------
@@ -662,9 +699,9 @@
   }
 
   A.alley = {
-    MIN_OPEN, K_MIN, K_MAX, M_MIN, M_MAX, CROWD_MAX, PHASES, ROLES,
+    MIN_OPEN, K_MIN, K_MAX, M_MIN, M_MAX, CROWD_MAX, PHASES, ROLES, SHOP_TAGS,
     create, setPlace, label, shopOf, setPhase, revisit, setRole, setMy, setCondition, advised, setLast, useSuggestion, canAdvance,
-    pledge, cancel, addCrowd, count, counts, crowdAt, judge, closest, effect, elsewhere, helps, neighborsShort, recommend,
+    pledge, cancel, addCrowd, count, counts, crowdAt, judge, closest, effect, elsewhere, helps, neighborsShort, recommend, tagsOf, matchShops,
     shortReason, longReason, notice, night, setPayments, arrived, setVisit, pack, unpack, restore, adopt, forGuest, isVisitor, tag
   };
   if (typeof module !== 'undefined') module.exports = A.alley;

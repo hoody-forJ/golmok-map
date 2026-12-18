@@ -17,7 +17,7 @@
 
   let state = null;
   let ctl = null;
-  const view = { visitor: '', owner: false, together: false, step: 50, why: '', locating: false, strayed: false, ask: null, other: null, clock: '', play: null, card: null, counts: null,
+  const view = { visitor: '', owner: false, together: false, step: 50, tags: [], why: '', locating: false, strayed: false, ask: null, other: null, clock: '', play: null, card: null, counts: null,
     room: { mode: 'solo' } };
   let reduced = false;
   let arrival = null;
@@ -728,7 +728,34 @@
     again: () => restart(!!(host && view.together && view.room.people > 0)),
     sources: () => A.ui.openSources(),
     closeCard,
-    alone: () => leaveRoom()
+    alone: () => leaveRoom(),
+    theme() {
+      if (!A.i18n) return;
+      A.i18n.toggleTheme();
+      render();
+    },
+    lang() {
+      if (!A.i18n) return;
+      A.i18n.toggleLang();
+      if (A.brand) document.title = A.i18n.lang() === 'en' ? 'AlleyLight · Alleys lit only when pledges gather' : A.brand.title;
+      view.canPlace = canPlace();
+      if (typeof A.ui.rebuild === 'function') A.ui.rebuild(shown(), view);
+      syncMap();
+    },
+    toggleTag(id) {
+      if (typeof id !== 'string' || !id) return;
+      const cur = Array.isArray(view.tags) ? view.tags.slice() : [];
+      const i = cur.indexOf(id);
+      if (i >= 0) cur.splice(i, 1);
+      else cur.push(id);
+      view.tags = cur;
+      render();
+    },
+    clearTags() {
+      if (!view.tags || !view.tags.length) return;
+      view.tags = [];
+      render();
+    }
   };
 
   function start() {
@@ -755,7 +782,8 @@
       root.replaceChildren(box);
       return;
     }
-    if (A.brand) document.title = A.brand.title;
+    if (A.i18n && typeof A.i18n.init === 'function') A.i18n.init();
+    if (A.brand) document.title = A.i18n && A.i18n.lang() === 'en' ? 'AlleyLight · Alleys lit only when pledges gather' : A.brand.title;
     const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     reduced = !!(mq && mq.matches);
     if (mq && mq.addEventListener) mq.addEventListener('change', () => { reduced = mq.matches; });

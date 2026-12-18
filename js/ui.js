@@ -114,11 +114,13 @@
       close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
       find: 'M9 14.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11zM13 13l4 4',
       here: 'M10 14.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zM10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3',
-      // 업종: 잔, 케이크, 그릇, 가방
+      // 업종: 잔, 케이크, 그릇, 가방 + 테마(해/달)
       cafe: 'M4 7.5h9.5v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM13.5 8.8h1a2 2 0 0 1 0 4h-1.2M7.2 3v2M10.4 3v2',
       dessert: 'M3.2 10.2L14 5a3 3 0 0 1 2.8 3v7.8H3.2zM3.2 10.2h13.6M3.2 13h13.6',
       food: 'M3 9.5h14a7 7 0 0 1-4.3 6.4v1.1H7.3v-1.1A7 7 0 0 1 3 9.5zM8 6.8c0-1.4 1-1.4 1-2.8M11.6 6.8c0-1.4 1-1.4 1-2.8',
-      goods: 'M4.6 7h10.8l.8 9.5H3.8zM7.4 9.2V6a2.6 2.6 0 0 1 5.2 0v3.2'
+      goods: 'M4.6 7h10.8l.8 9.5H3.8zM7.4 9.2V6a2.6 2.6 0 0 1 5.2 0v3.2',
+      sun: 'M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4',
+      moon: 'M15.8 11.7a6.2 6.2 0 0 1-7.5-7.5 6.3 6.3 0 1 0 7.5 7.5z'
     };
     return sv('svg', { class: 'icon', viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': 'true', focusable: 'false' },
       sv('path', { d: paths[kind], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
@@ -913,10 +915,23 @@
     const path = (text, run) => h('button', { type: 'button', class: 'top-btn top-path', text, on: { click: run } });
     const together = path(H.together, () => act.together());
     const owner = path(H.shop, () => act.owner());
+    const langBtn = h('button', {
+      type: 'button',
+      class: 'top-pill top-lang',
+      'aria-label': H.langLabel || '언어 바꾸기',
+      on: { click: () => { if (typeof act.lang === 'function') act.lang(); } }
+    }, h('span', { class: 'lang-ko', text: 'KO' }), h('span', { class: 'lang-en', text: 'EN' }));
+    const themeBtn = h('button', {
+      type: 'button',
+      class: 'top-pill top-theme',
+      'aria-label': H.themeLabel || '화면 테마 바꾸기',
+      on: { click: () => { if (typeof act.theme === 'function') act.theme(); } }
+    }, h('span', { class: 'theme-ico-sun' }, icon('sun')), h('span', { class: 'theme-ico-moon' }, icon('moon')));
     const sources = h('button', { type: 'button', class: 'top-btn top-sources', 'aria-label': H.sources, on: { click: () => act.sources() } }, icon('doc'), h('span', { class: 'top-btn-text', 'aria-hidden': 'true', text: H.sources }));
+    const brandName = h('span', { class: 'brand-name', text: A.brand ? A.brand.name : '' });
     const header = h('header', { class: 'top' },
-      h('p', { class: 'brand' }, mark, h('span', { class: 'brand-name', text: A.brand ? A.brand.name : '' })),
-      h('div', { class: 'top-tools' }, together, owner, role.el, restart, sources));
+      h('p', { class: 'brand' }, mark, brandName),
+      h('div', { class: 'top-tools' }, together, owner, role.el, langBtn, themeBtn, restart, sources));
 
     // 그림 자리와 그 위의 알약 하나. 그림은 알약 아래부터 가게를 그린다(setInset)
     const sceneHost = h('div', { class: 'scene-host' });
@@ -969,7 +984,7 @@
     const sheet = buildSheet();
     root.replaceChildren(header, stage, panel, announcer, sheet.el);
 
-    dom = { root, header, mark, role, restart, together, owner, mapStation, mapHere, mapReset, sources, stage, sceneHost, caption, capTag, capText, capDiv, capNote, overlay, card, board, timeline, stops, scroll, status, statusText, statusDot, ghosts, mainBtn, sideBtn, moreBtn, wait, bar, panel, announcer, sheet, ghostKey: '' };
+    dom = { root, header, brandName, mark, role, restart, together, owner, langBtn, themeBtn, mapStation, mapHere, mapReset, sources, stage, sceneHost, caption, capTag, capText, capDiv, capNote, overlay, card, board, timeline, stops, scroll, status, statusText, statusDot, ghosts, mainBtn, sideBtn, moreBtn, wait, bar, panel, announcer, sheet, ghostKey: '' };
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
@@ -1109,6 +1124,13 @@
       flag(s.el, 'is-past', i < at);
       flag(s.el, 'is-now', i === at);
     });
+
+    // 테마/언어 토글 표시 동기화
+    const curLang = A.i18n ? A.i18n.lang() : 'ko';
+    const curTheme = A.i18n ? A.i18n.theme() : 'dark';
+    setAttr(d.langBtn, 'data-lang', curLang);
+    setAttr(d.themeBtn, 'data-theme', curTheme);
+    setAttr(d.themeBtn, 'title', curTheme === 'dark' ? (T().header.themeLight || '') : (T().header.themeDark || ''));
 
     // 화면
     const key = screenKeyOf(state, view);
@@ -1455,11 +1477,65 @@
     };
   }
 
+  // 언어 전환 시 지도 캔버스(sceneHost)는 유지한 채 머리줄·시간표·화면·카드·시트 문구만 다시 그린다
+  function rebuild(state, view) {
+    if (!dom) return;
+    const d = dom;
+    const H = T().header;
+    const SC = T().scene;
+    setText(d.brandName, A.brand ? A.brand.name : '');
+    setText(d.together, H.together);
+    setText(d.owner, H.shop);
+    const roleNew = radios({ kind: 'seg seg-night seg-even', label: H.roleLabel, options: [{ value: 'shop', text: H.shop }, { value: 'guest', text: H.guest }], onChange: (v) => act.role(v) });
+    d.role.el.replaceWith(roleNew.el);
+    d.role = roleNew;
+    setAttr(d.restart, 'aria-label', H.restart);
+    const rt = d.restart.querySelector('.top-btn-text');
+    if (rt) setText(rt, H.restart);
+    setAttr(d.sources, 'aria-label', H.sources);
+    const st = d.sources.querySelector('.top-btn-text');
+    if (st) setText(st, H.sources);
+    setAttr(d.langBtn, 'aria-label', H.langLabel || '언어 바꾸기');
+    setAttr(d.themeBtn, 'aria-label', H.themeLabel || '화면 테마 바꾸기');
+    setText(d.capTag, SC.virtualShops);
+    const ms = d.mapStation.querySelector('span');
+    if (ms) setText(ms, T().place.station);
+    const mh = d.mapHere.querySelector('span');
+    if (mh) setText(mh, T().place.here);
+    setAttr(d.mapReset, 'aria-label', SC.reset);
+    setAttr(d.mapReset, 'title', SC.reset);
+    T().timeline.forEach((t, i) => {
+      if (!d.stops[i]) return;
+      const tm = d.stops[i].el.querySelector('.stop-time');
+      const nm = d.stops[i].el.querySelector('.stop-name');
+      if (tm) setText(tm, t.time);
+      if (nm) setText(nm, t.name);
+    });
+    const wasCardId = d.card.isOpen() ? d.card.id : null;
+    const wasBoard = d.board.isOpen();
+    const nextCard = buildCard();
+    d.card.el.replaceWith(nextCard.el);
+    d.card = nextCard;
+    const nextBoard = buildBoard();
+    d.board.el.replaceWith(nextBoard.el);
+    d.board = nextBoard;
+    const nextSheet = buildSheet();
+    d.sheet.el.replaceWith(nextSheet.el);
+    d.sheet = nextSheet;
+    if (screen && screen.destroy) screen.destroy();
+    screen = null;
+    screenKey = '';
+    d.ghostKey = '';
+    update(state, view);
+    if (wasCardId) d.card.open(wasCardId, null);
+    if (wasBoard) d.board.open(null);
+  }
+
   // 화면을 나누어 맡은 파일(guest, together, range, effect, about, buyer)이 함께 쓰는 도구
   A.dom = { h, ht, put, show, setText, flag, tag, icon, fold, head, radios, stepper, nid, raise, shut, bar: meterBar, svg: svgNode, lightMark, arm, blocked, stateText,
     roomOf, roomWaiting, roomReady, roomNews, roomLineText, meterOf: meterBarOf };
   A.ui = {
-    init, update, tick, focusTitle, announce, announceTitle, setClock, scrollToReal, inset,
+    init, update, tick, rebuild, focusTitle, announce, announceTitle, setClock, scrollToReal, inset,
     openCard(id, back) { if (dom) { dom.card.open(id, back); } },
     closeCard(restore) { if (dom) dom.card.close(restore); },
     cardId() { return dom ? dom.card.id : null; },

@@ -27,11 +27,16 @@
     note: '개별 접촉 30곳(전화 20곳 중 1곳, DM 10곳 중 1곳)에서 답을 들었어요. 한 곳씩 모으기 어려워 상인회·구청 단위로 진입하려 해요.',
     disclaimer: '사전 의견 조사 기록이며, 참여를 약속한 수가 아니에요.'
   };
-  const outreachLines = () => [
-    outreach.when + ' · 전화 ' + outreach.calls.tried + '곳 중 ' + outreach.calls.answered + '곳, DM ' + outreach.dm.tried + '곳 중 ' + outreach.dm.answered + '곳 응답',
-    outreach.note,
-    outreach.disclaimer
-  ];
+  const outreachLines = () => {
+    if (A.copy && A.copy.survey && typeof A.copy.survey.outreachLines === 'function') {
+      return A.copy.survey.outreachLines(outreach);
+    }
+    return [
+      outreach.when + ' · 전화 ' + outreach.calls.tried + '곳 중 ' + outreach.calls.answered + '곳, DM ' + outreach.dm.tried + '곳 중 ' + outreach.dm.answered + '곳 응답',
+      outreach.note,
+      outreach.disclaimer
+    ];
+  };
   A.survey = { data, lines, outreach, outreachLines };
   if (typeof module !== 'undefined') module.exports = A.survey;
 })(globalThis.Alley = globalThis.Alley || {});

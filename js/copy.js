@@ -13,7 +13,9 @@
 
     header: {
       roleLabel: '역할 바꾸기', shop: '사장님', guest: '손님',
-      together: '휴대폰 여러 대로', restart: '처음부터', sources: '데이터 출처', close: '닫기'
+      together: '휴대폰 여러 대로', restart: '처음부터', sources: '데이터 출처', close: '닫기',
+      themeLabel: '화면 테마 바꾸기', themeDark: '다크 모드', themeLight: '라이트 모드',
+      langLabel: '언어 바꾸기', langKo: '한국어', langEn: 'EN'
     },
 
     timeline: [
@@ -152,7 +154,21 @@
       gathering: '손님들이 약속하는 중이에요.',
       pick: '가게를 눌러 보세요',
       be: '손님이 되어 약속하기', judge: '20시 30분 결과 보기', judgeAlone: '약속 없이 결과 보기',
-      filterLabel: '업종 고르기',
+      filterLabel: '오늘 밤 취향 키워드',
+      tagAll: '전체',
+      tagReset: '초기화',
+      tagHint: (n) => '취향 일치 × 임계치 근접순 · 맞는 가게 ' + n + '곳',
+      tagHintTip: (shop, open) => '취향 일치 × 임계치 집중 추천 · ' + shop + '에 1명 더 모이면 ' + open + '곳 점등',
+      tagEmpty: '고른 키워드에 맞는 가게가 이 범위 안에 없어요.',
+      tagScore: (s) => '추천 ' + s + '%',
+      tags: [
+        { id: 'no_alcohol', name: '#술없이2차' },
+        { id: 'quiet_talk', name: '#조용한대화' },
+        { id: 'decaf', name: '#디카페인' },
+        { id: 'late_dessert', name: '#심야디저트' },
+        { id: 'solo_work', name: '#혼자작업' },
+        { id: 'goods_walk', name: '#감성소품' }
+      ],
       filters: [
         { id: 'all', name: '전체' },
         { id: 'cafe', name: '카페' },
@@ -426,6 +442,8 @@
       simRev: '연 구독 매출(가정)',
       simCost: '연 운영 원가(가정)',
       simMargin: '개발비 전 남는 금액',
+      simFmt: (man) => (man >= 10000 ? (man / 10000).toFixed(2).replace(/\.00$/, '') + '억 원' : num(Math.round(man)) + '만 원'),
+      simMarginFmt: (man) => '+' + (man >= 10000 ? (man / 10000).toFixed(2).replace(/\.00$/, '') + '억 원' : num(Math.round(man)) + '만 원') + ' (약 66%)',
       bizCards: [
         {
           title: '1층 · B2G 상권 구독 (개별 영업 한계 해결)',
@@ -450,6 +468,11 @@
     survey: {
       title: '성수 가게에 물어봤어요',
       outreachTitle: '성수동 현장 접촉 기록 (상호 비공개)',
+      outreachLines: (o) => [
+        o.when + ' · 전화 ' + o.calls.tried + '곳 중 ' + o.calls.answered + '곳, DM ' + o.dm.tried + '곳 중 ' + o.dm.answered + '곳 응답',
+        o.note,
+        o.disclaimer
+      ],
       lines: (s) => [
         s.asked ? s.when + ' 연장영업 응답 ' + s.asked + '곳 중 희망 ' + s.yes + '곳, 조건부 ' + s.conditional + '곳, 거절 ' + s.no + '곳이에요.' : '',
         s.asked && s.pledgesMedian ? '약속이 몇 건이면 늦게 열지 물으니 가운데 값은 ' + s.pledgesMedian + '건이었어요.' : '',

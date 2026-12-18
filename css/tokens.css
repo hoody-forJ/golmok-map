@@ -2,12 +2,13 @@
 /* 화면에 쓰는 글자만 담은 글꼴(Noto Sans KR). tools/build_font.py로 만든다. */
 @font-face {
   font-family: "Alley Sans";
-  src: url("../fonts/alley-sans.woff?v=1218") format("woff");
+  src: url("../fonts/alley-sans.woff?v=1219") format("woff");
   font-weight: 400 700;
   font-display: swap;
 }
 
 :root {
+  color-scheme: dark;
   /* 밤 */
   --night-0: #0B1226;
   --night-1: #131D38;
